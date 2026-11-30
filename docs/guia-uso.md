@@ -1,82 +1,82 @@
 # Guia de Uso — RoutePro MotoPark
 
-Este guia reúne os pré-requisitos reais do projeto, comandos de build e testes, o fluxo real de importação de CSV e dicas práticas de solução de problemas no ambiente de desenvolvimento em Windows/Linux.
+Bem-vindo ao **RoutePro MotoPark**, seu assistente de navegação, segurança e localização de estacionamentos regulamentados para motocicletas e áreas de carga/descarga de motofrete em **Belo Horizonte (MG)**.
 
-## Pré-requisitos Reais
+Este guia foi feito para ajudar você a usar o aplicativo no dia a dia de trabalho nas ruas, com rapidez e segurança.
 
-- **JDK 21** instalado (utilize a variável `JAVA_HOME` apontando para o JDK 21).
-- **Android SDK** com:
-  - `compileSdk = 35`
-  - `targetSdk = 34`
-  - `minSdk = 24`
-- **Gradle Wrapper 9.3.1** incluído no repositório (`gradlew.bat` no Windows e `./gradlew` no Linux/macOS).
-- **Android Studio** atualizado (compatível com Android Gradle Plugin `9.1.0` e Kotlin `2.2.10`).
-- **Dispositivo físico ou emulador Android** (API 24+, recomendado API 34) com Depuração USB ativada para instalação via `adb`.
+---
 
-## Build e Execução via Linha de Comando
+## 1. Primeiros Passos no Celular
 
-### Windows (PowerShell)
+1. **Instalação e Abertura:**
+   - Após instalar o aplicativo no seu Android, abra o **RoutePro MotoPark**.
+   - Na primeira abertura, leia e aceite o **Aviso Legal de Segurança** (o aplicativo auxilia na navegação, mas a atenção no trânsito e o respeito à sinalização local vêm sempre em primeiro lugar).
 
-```powershell
-Set-Location "C:\Users\Geovane\Desktop\Baixando\RoutePro"
-$env:JAVA_HOME = 'C:\Users\Geovane\.gradle\jdks\eclipse_adoptium-21-amd64-windows.2'
+2. **Permissões Importantes:**
+   - **Localização (GPS):** toque em **Permitir durante o uso do app** para visualizar sua posição em tempo real no mapa, encontrar vagas próximas e receber alertas da via.
+   - **Microfone (opcional):** necessário apenas se você quiser acionar comandos por voz sem tirar as mãos do guidão.
 
-# Compilar o APK de debug (saída em app\build\outputs\apk\debug\app-debug.apk)
-.\gradlew.bat assembleDebug
+---
 
-# Instalar no dispositivo ou emulador conectado
-.\gradlew.bat installDebug
-```
+## 2. Mapa e Pontos de Estacionamento (MotoPark)
 
-### Linux / macOS
+O mapa exibe os pontos oficiais de estacionamento de motos e áreas de motofrete de Belo Horizonte, além de pontos colaborativos cadastrados pelos próprios motociclistas.
 
-```bash
-chmod +x ./gradlew
-./gradlew assembleDebug
-./gradlew installDebug
-```
+### Como consultar uma vaga:
+1. Abra a visualização do mapa ou filtre pelos pontos de estacionamento próximos à sua rota.
+2. Toque sobre um marcador no mapa para abrir os detalhes do ponto:
+   - **Endereço e bairro** de referência;
+   - **Tipo de vaga** (estacionamento gratuito permanente, área de motofrete/carga e descarga, etc.);
+   - **Capacidade estimada** de motos;
+   - **Dias e horários** de funcionamento permitidos.
 
-## Execução dos Testes Unitários
+### Entendendo os selos de status:
+- **Oficial Ativo:** ponto registrado na base oficial da prefeitura/órgão de trânsito.
+- **Confirmado pela Comunidade:** vaga verificada recentemente por outros motociclistas que passaram pelo local.
+- **Não Verificado Recentemente:** ponto cadastrado que aguarda confirmação atualizada de quem estiver na região.
+- **Modo Offline / Cache Local:** indica que o mapa ou a lista de pontos está usando os dados salvos no aparelho quando o sinal de internet oscila.
 
-```powershell
-# Executar toda a suíte unitária debug
-.\gradlew.bat testDebugUnitTest
+---
 
-# Executar apenas os testes do módulo MotoPark
-.\gradlew.bat testDebugUnitTest --tests "com.contextual.navigation.motopark.*"
+## 3. Colaboração entre Motociclistas
 
-# Gerar build e rodar testes juntos (mesma sequência do GitHub Actions)
-.\gradlew.bat testDebugUnitTest assembleDebug
-```
+As ruas mudam rápido — obras, eventos ou placas novas acontecem o tempo todo. Você pode ajudar outros entregadores e motociclistas mantendo o mapa atualizado:
 
-Os relatórios XML de teste são gravados em `app/build/test-results/testDebugUnitTest/`. No pipeline de CI (`.github/workflows/android-ci.yml`), eles também são publicados como artefato `test-results`.
+- **Confirmar Existência:** chegou ao local e a vaga está funcionando normalmente? Toque na opção de **Confirmar** para aumentar a confiabilidade do ponto.
+- **Reportar Problema:** encontrou a placa alterada, vaga obstruída, extinta ou com horário diferente? Toque em **Reportar Problema** e selecione o motivo para alertar os próximos motociclistas.
+- **Sugerir Novo Ponto:** conhece uma área regulamentada para motos que ainda não aparece no mapa? Utilize a opção de **Sugerir Ponto** informando o endereço, tipo de vaga e horários.
 
-## Fluxo de Importação e Atualização de CSV
+---
 
-### 1. Asset embarcado (`ParkingCsvImporter`)
+## 4. Navegação, Rotas, Alertas e Voz
 
-Na inicialização da `MainActivity`, caso `getLatestImportMetadata()` retorne `null`, `MainActivity.maybeRunInitialImport()` dispara `ParkingCsvImporter.importCsv(context)` em `Dispatchers.IO`:
+### Traçando e seguindo uma rota:
+1. Utilize a **barra de busca** na tela principal para procurar um endereço ou destino em Belo Horizonte.
+2. Acompanhe no painel:
+   - **Velocidade atual e velocidade recomendada** para o trecho;
+   - **Avisos e banners de alerta** (áreas de atenção, condições da via e contexto urbano).
+3. **Abrir em Navegador Externo:** se preferir, você pode enviar o destino ou a vaga selecionada diretamente para o aplicativo de GPS instalado no seu celular (como Google Maps ou Waze).
 
-1. Abre `app/src/main/assets/motopark/pbh_motofrete_20261103.csv`.
-2. Analisa os registros com `PbhMotofreteCsvParser().parse(inputStream)`, convertendo coordenadas UTM (`EPSG:31983`) para `WGS84` e agrupando múltiplas regras de dia/horário que apontam para o mesmo ponto físico.
-3. Persiste via `RoomParkingRepository.upsertImportedDatasetPoints(points, metadata, replaceDatasetId = null)`.
-4. Retorna `ImportResult` com `totalRows`, `validRows`, `skippedInvalidRows`, `duplicateRulesMerged`, `insertedOrUpdatedPoints` (`upsertResult.inserted + upsertResult.updated`), `warnings` e `error`.
+### Comandos de Voz (Mãos Livres):
+- Ative o comando de voz pelo botão de microfone na tela para buscar destinos ou interagir sem precisar digitar enquanto estiver parado no acostamento.
 
-### 2. Sincronização com o Portal da PBH e CSV manual (`PbhOpenDataService`)
+### Botão SOS:
+- Em situações de emergência na via, o **botão SOS** fica acessível na interface principal para acionamento rápido.
 
-- `PbhOpenDataService.ensureBundledSeedImported()` importa o snapshot embarcado caso não existam pontos oficiais salvos.
-- `PbhOpenDataService.syncFromPbhPortal(forceRefresh)` consulta a API CKAN (`https://dados.pbh.gov.br/api/3/action/package_show?id=estacionamento-publico-motofrete`), respeitando intervalo mínimo de 24 horas entre checagens automáticas e verificando hash do recurso antes de reimportar.
-- `PbhOpenDataService.importManualCsvUri(uri, displayName)` permite importar arquivos CSV locais selecionados pelo usuário (`OriginType.MANUAL_IMPORT`).
+---
 
-### 3. Comportamento real do parâmetro `replaceDatasetId`
+## 5. Uso Offline e Dicas Rápidas
 
-Em `RoomParkingRepository.upsertImportedDatasetPoints`:
-- **`replaceDatasetId = null` (ou em branco)**: utilizado por `ParkingCsvImporter.importCsv` e por importações manuais. Apenas insere novos pontos e atualiza os alterados, preservando integralmente pontos oficiais antigos que tenham sido omitidos no CSV e mantendo todas as contribuições comunitárias.
-- **`replaceDatasetId` não nulo e não vazio** (como `PbhMotofreteCsvParser.DATASET_ID_PBH_MOTOFRETE` usado em `PbhOpenDataService`): após atualizar/inserir os pontos recebidos e quando `points` não está vazio, executa `dao.deleteRemovedDatasetPoints(sourceType, datasetId, retainedIds)` para remover apenas registros daquele `sourceType` e `datasetId` que deixaram de constar na lista importada, preservando pontos comunitários (`ParkingSourceType.COMMUNITY`) e de outros datasets.
+- **Funciona sem internet na rua?** Sim. A base de pontos de estacionamento importada fica salva na memória do seu celular. Mesmo em áreas com sinal fraco de 4G/5G, você consegue consultar os pontos já carregados.
+- **Economia de bateria e dados:** sempre que possível, abra o aplicativo no Wi-Fi antes de sair para trabalhar para atualizar os pontos mais recentes.
 
-## Solução de Problemas Práticos
+---
 
-- **Erro de versão de Java no Gradle**: garanta que `JAVA_HOME` aponte para o **JDK 21** antes de invocar `gradlew.bat` (o arquivo `gradle.properties` possui `# org.gradle.java.home=...` comentado para permitir flexibilidade por máquina).
-- **`adb` não reconhecido no PowerShell**: adicione `platform-tools` do Android SDK ao `PATH` da sessão ou utilize o terminal integrado do Android Studio.
-- **Voz (TTS / reconhecimento) sem áudio ou indisponível**: verifique nas configurações do aparelho Android se o pacote de voz em **Português (Brasil)** (`pt-BR`) está baixado no mecanismo de conversão de texto em fala do Google.
-- **Mapa sem tiles em testes offline**: apenas tiles previamente visualizados permanecem no cache em disco (limite de 64 MB configurado em `MotoParkMapProviders.configureOsmdroid`); os pontos do MotoPark continuam disponíveis localmente via Room.
+## 6. Solução de Problemas Comuns
+
+| Problema | Como resolver |
+| :--- | :--- |
+| **Minha posição não aparece no mapa** | Verifique se o **GPS (Localização)** do celular está ligado e se a permissão de localização está ativa nas configurações do Android. |
+| **Os pontos de vaga não carregam** | Verifique sua conexão com a internet ou aguarde o carregamento inicial da base local. |
+| **O comando de voz não responde** | Confirme se a permissão de **Microfone** foi concedida ao aplicativo e se o volume de mídia do aparelho está aumentado. |
+| **Mapa visual demora a carregar na rua** | Em locais com sinal fraco, aguarde alguns segundos pelo cache local ou mude para uma área com melhor cobertura de rede. |
