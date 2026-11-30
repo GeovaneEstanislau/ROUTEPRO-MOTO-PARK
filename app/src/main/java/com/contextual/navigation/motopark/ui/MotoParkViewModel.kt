@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.contextual.navigation.R
 import com.contextual.navigation.data.AppDatabase
 import com.contextual.navigation.delivery.DeliveryParkingBridge
 import com.contextual.navigation.delivery.DeliveryStop
@@ -111,13 +112,16 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun str(resId: Int, vararg args: Any): String =
+        getApplication<Application>().getString(resId, *args)
+
     fun refreshFromPbhPortal(forceRefresh: Boolean = true) {
         viewModelScope.launch {
             refreshNetworkStatus()
             if (!_uiState.value.isOnline) {
                 _uiState.update {
                     it.copy(
-                        feedbackMessage = "Sem conexão com a internet. Exibindo dados armazenados localmente."
+                        feedbackMessage = str(R.string.motopark_no_internet)
                     )
                 }
                 return@launch
@@ -127,9 +131,9 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
             when (val outcome = pbhOpenDataService.syncFromPbhPortal(forceRefresh = forceRefresh)) {
                 is ParkingImportOutcome.Success -> {
                     val msg = if (outcome.skippedUnchanged) {
-                        "Base PBH já está atualizada (${outcome.importedPointsCount} pontos)."
+                        str(R.string.motopark_pbh_up_to_date, outcome.importedPointsCount)
                     } else {
-                        "Base PBH atualizada: ${outcome.importedPointsCount} pontos."
+                        str(R.string.motopark_pbh_updated, outcome.importedPointsCount)
                     }
                     _uiState.update { it.copy(isSyncing = false, feedbackMessage = msg) }
                 }
@@ -153,7 +157,7 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
                     _uiState.update {
                         it.copy(
                             isSyncing = false,
-                            feedbackMessage = "Importação manual concluída: ${outcome.importedPointsCount} locais adicionados."
+                            feedbackMessage = str(R.string.motopark_manual_import_success, outcome.importedPointsCount)
                         )
                     }
                 }
@@ -309,7 +313,7 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
             it.copy(
                 cityViewport = config,
                 cameraCommand = MapCameraCommand(config.centerLatitude, config.centerLongitude, config.defaultZoom),
-                feedbackMessage = "Cidade padrão configurada: ${config.cityName}/${config.stateCode}"
+                feedbackMessage = str(R.string.motopark_city_configured, config.cityName, config.stateCode)
             )
         }
     }
@@ -353,9 +357,9 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
                         referenceLon = refLon
                     ),
                     feedbackMessage = if (nearby.isEmpty()) {
-                        "Nenhum estacionamento próximo identificado para ${delivery.streetAddress}."
+                        str(R.string.motopark_no_nearby_delivery, delivery.streetAddress)
                     } else {
-                        "${nearby.size} opções próximas à entrega em ${delivery.neighborhood.ifBlank { delivery.city }}."
+                        str(R.string.motopark_nearby_delivery_found, nearby.size, delivery.neighborhood.ifBlank { delivery.city })
                     }
                 )
             }
@@ -386,7 +390,7 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
                     isPickingCoordinateForSuggestion = true,
                     showSuggestionForm = false,
                     selectedPoint = null,
-                    feedbackMessage = "Toque no mapa para escolher a localização do estacionamento."
+                    feedbackMessage = str(R.string.motopark_pick_map_location)
                 )
             }
         } else {
@@ -438,12 +442,12 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
                             showSuggestionForm = false,
                             selectedPoint = created,
                             cameraCommand = MapCameraCommand(created.latitude, created.longitude, 17.5),
-                            feedbackMessage = "Sugestão salva localmente neste dispositivo (status: Não verificado)."
+                            feedbackMessage = str(R.string.motopark_suggestion_saved)
                         )
                     }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(errorMessage = err.message ?: "Erro ao salvar sugestão.") }
+                    _uiState.update { it.copy(errorMessage = err.message ?: str(R.string.motopark_error_saving_suggestion)) }
                 }
         }
     }
@@ -456,12 +460,12 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
                     _uiState.update {
                         it.copy(
                             selectedPoint = updated,
-                            feedbackMessage = "Confirmação registrada localmente neste dispositivo."
+                            feedbackMessage = str(R.string.motopark_confirmation_saved)
                         )
                     }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(errorMessage = err.message ?: "Falha ao confirmar ponto.") }
+                    _uiState.update { it.copy(errorMessage = err.message ?: str(R.string.motopark_error_confirming_point)) }
                 }
         }
     }
@@ -483,12 +487,12 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
                         it.copy(
                             pointPendingReport = null,
                             selectedPoint = updated,
-                            feedbackMessage = "Problema reportado localmente. Ponto marcado como 'Em análise'."
+                            feedbackMessage = str(R.string.motopark_issue_reported)
                         )
                     }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(errorMessage = err.message ?: "Falha ao enviar reporte.") }
+                    _uiState.update { it.copy(errorMessage = err.message ?: str(R.string.motopark_error_reporting_issue)) }
                 }
         }
     }
@@ -509,12 +513,12 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
                     _uiState.update {
                         it.copy(
                             pointPendingUpdateSuggestion = null,
-                            feedbackMessage = "Sugestão de atualização salva localmente (dados oficiais preservados)."
+                            feedbackMessage = str(R.string.motopark_update_suggestion_saved)
                         )
                     }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(errorMessage = err.message ?: "Erro ao salvar sugestão.") }
+                    _uiState.update { it.copy(errorMessage = err.message ?: str(R.string.motopark_error_saving_suggestion)) }
                 }
         }
     }
@@ -529,9 +533,9 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
         if (providerId == "custom" && customUrl.startsWith("https://")) {
             MotoParkMapProviders.buildCustomRasterSpec(
                 id = "custom",
-                displayName = "Servidor Customizado",
+                displayName = str(R.string.motopark_custom_tile_server),
                 urlTemplateBase = customUrl,
-                attribution = "© OpenStreetMap / Servidor configurado"
+                attribution = str(R.string.motopark_custom_tile_attribution)
             )
         } else {
             MotoParkMapProviders.OSM_STANDARD

@@ -45,10 +45,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.contextual.navigation.R
 import com.contextual.navigation.motopark.domain.CityViewportConfig
 import com.contextual.navigation.motopark.domain.FieldVerificationState
 import com.contextual.navigation.motopark.domain.ParkingImportMetadata
@@ -81,15 +83,15 @@ fun ParkingStatusBadge(
 ) {
     val (color, icon, label) = when (status) {
         ParkingVerificationStatus.OFFICIAL_ACTIVE ->
-            Triple(MotoParkOfficialGreen, Icons.Default.Verified, "Fonte oficial")
+            Triple(MotoParkOfficialGreen, Icons.Default.Verified, stringResource(R.string.motopark_status_official))
         ParkingVerificationStatus.COMMUNITY_CONFIRMED ->
-            Triple(MotoParkConfirmedBlue, Icons.Default.Groups, "Confirmado")
+            Triple(MotoParkConfirmedBlue, Icons.Default.Groups, stringResource(R.string.motopark_status_confirmed))
         ParkingVerificationStatus.UNVERIFIED ->
-            Triple(MotoParkUnverifiedAmber, Icons.Default.HourglassTop, "Não verificado")
+            Triple(MotoParkUnverifiedAmber, Icons.Default.HourglassTop, stringResource(R.string.motopark_status_unverified))
         ParkingVerificationStatus.UNDER_REVIEW ->
-            Triple(MotoParkReviewRed, Icons.Default.Warning, "Em análise")
+            Triple(MotoParkReviewRed, Icons.Default.Warning, stringResource(R.string.motopark_status_under_review))
         ParkingVerificationStatus.DISABLED ->
-            Triple(MotoParkDisabledGray, Icons.Default.ErrorOutline, "Desativado")
+            Triple(MotoParkDisabledGray, Icons.Default.ErrorOutline, stringResource(R.string.motopark_status_disabled))
     }
 
     StatusPill(
@@ -106,10 +108,10 @@ fun ParkingSourceBadge(
     modifier: Modifier = Modifier
 ) {
     val (color, icon, label) = when (sourceType) {
-        ParkingSourceType.OFFICIAL -> Triple(MotoParkOfficialGreen, Icons.Default.Shield, "PBH / Oficial")
-        ParkingSourceType.COMMUNITY -> Triple(OrvioCyan, Icons.Default.LocationOn, "Sugestão local")
-        ParkingSourceType.MANUAL_IMPORT -> Triple(OrvioAmber, Icons.Default.UploadFile, "CSV manual")
-        ParkingSourceType.EXTERNAL -> Triple(MotoParkTextSecondary, Icons.Default.Info, "Fonte externa")
+        ParkingSourceType.OFFICIAL -> Triple(MotoParkOfficialGreen, Icons.Default.Shield, stringResource(R.string.motopark_source_official))
+        ParkingSourceType.COMMUNITY -> Triple(OrvioCyan, Icons.Default.LocationOn, stringResource(R.string.motopark_source_community))
+        ParkingSourceType.MANUAL_IMPORT -> Triple(OrvioAmber, Icons.Default.UploadFile, stringResource(R.string.motopark_source_manual))
+        ParkingSourceType.EXTERNAL -> Triple(MotoParkTextSecondary, Icons.Default.Info, stringResource(R.string.motopark_source_external))
     }
 
     StatusPill(
@@ -128,11 +130,11 @@ fun FieldVerificationBadge(
 ) {
     val (color, label) = when (state) {
         FieldVerificationState.NOT_RECENTLY_VERIFIED ->
-            MotoParkTextSecondary to "Sem confirmação recente em campo"
+            MotoParkTextSecondary to stringResource(R.string.motopark_field_not_verified)
         FieldVerificationState.LOCALLY_CONFIRMED ->
-            MotoParkConfirmedBlue to "Confirmado localmente (${localConfirmations}x neste aparelho)"
+            MotoParkConfirmedBlue to stringResource(R.string.motopark_field_confirmed_local, localConfirmations)
         FieldVerificationState.ISSUE_REPORTED_LOCALLY ->
-            MotoParkReviewRed to "Inconsistência reportada localmente"
+            MotoParkReviewRed to stringResource(R.string.motopark_field_issue_reported)
     }
 
     StatusPill(
@@ -190,9 +192,9 @@ fun LocationPermissionState(
     if (hasPermission && hasUserCoordinates) return
 
     val text = if (!hasPermission) {
-        "Localização não autorizada. Exibindo mapa em ${cityViewport.cityName}/${cityViewport.stateCode}."
+        stringResource(R.string.motopark_location_denied, cityViewport.cityName, cityViewport.stateCode)
     } else {
-        "Aguardando sinal GPS. Mapa centralizado em ${cityViewport.cityName}/${cityViewport.stateCode}."
+        stringResource(R.string.motopark_waiting_gps, cityViewport.cityName, cityViewport.stateCode)
     }
 
     Surface(
@@ -220,11 +222,21 @@ fun LocationPermissionState(
             )
             if (!hasPermission) {
                 TextButton(onClick = onRequestLocationPermission) {
-                    Text("Autorizar", color = OrvioCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(
+                        stringResource(R.string.motopark_action_authorize),
+                        color = OrvioCyan,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
                 }
             } else {
                 TextButton(onClick = onCenterCity) {
-                    Text("Centro", color = OrvioCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(
+                        stringResource(R.string.motopark_action_center),
+                        color = OrvioCyan,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
                 }
             }
         }
@@ -242,8 +254,8 @@ fun OfflineStaleBanner(
 
     val updatedText = latestImport?.let { meta ->
         val formattedDate = formatShortDate(meta.importedAt)
-        "Cache local de $formattedDate (${meta.uniqueLocationCount} pontos)."
-    } ?: "Sem cache local importado."
+        stringResource(R.string.motopark_local_cache_date, formattedDate, meta.uniqueLocationCount)
+    } ?: stringResource(R.string.motopark_no_local_cache)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -264,9 +276,9 @@ fun OfflineStaleBanner(
             )
             Text(
                 text = if (!isOnline) {
-                    "Modo offline · $updatedText"
+                    stringResource(R.string.motopark_offline_mode, updatedText)
                 } else {
-                    "Sincronize para obter dados oficiais mais recentes."
+                    stringResource(R.string.motopark_sync_prompt)
                 },
                 color = MotoParkTextSecondary,
                 fontSize = 12.sp,
@@ -274,7 +286,12 @@ fun OfflineStaleBanner(
             )
             if (isOnline) {
                 TextButton(onClick = onRetrySync) {
-                    Text("Atualizar", color = OrvioCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(R.string.motopark_action_refresh),
+                        color = OrvioCyan,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -301,7 +318,7 @@ fun RiderSafetyNotice(modifier: Modifier = Modifier) {
                 modifier = Modifier.size(15.dp)
             )
             Text(
-                text = "Segurança no trânsito: consulte detalhes e cadastros somente com a moto parada.",
+                text = stringResource(R.string.motopark_rider_safety_notice),
                 color = MotoParkTextSecondary,
                 fontSize = 11.sp
             )
@@ -311,9 +328,10 @@ fun RiderSafetyNotice(modifier: Modifier = Modifier) {
 
 @Composable
 fun ParkingLoadingState(
-    message: String = "Carregando pontos de estacionamento...",
+    message: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val resolvedMessage = message ?: stringResource(R.string.motopark_loading_points)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -327,7 +345,7 @@ fun ParkingLoadingState(
         ) {
             CircularProgressIndicator(color = OrvioCyan)
             Text(
-                text = message,
+                text = resolvedMessage,
                 color = MotoParkTextPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
@@ -366,7 +384,7 @@ fun ParkingErrorState(
                     modifier = Modifier.size(40.dp)
                 )
                 Text(
-                    text = "Erro ao carregar estacionamentos",
+                    text = stringResource(R.string.motopark_error_title),
                     color = MotoParkTextPrimary,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
@@ -381,7 +399,7 @@ fun ParkingErrorState(
                     onClick = onRetry,
                     colors = ButtonDefaults.buttonColors(containerColor = OrvioCyan, contentColor = OrvioNavy)
                 ) {
-                    Text("Tentar novamente", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.motopark_action_retry), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -428,9 +446,9 @@ fun EmptyParkingState(
                 }
                 Text(
                     text = if (hasActiveFilters) {
-                        "Nenhum ponto corresponde aos filtros"
+                        stringResource(R.string.motopark_empty_filtered_title)
                     } else {
-                        "Nenhum ponto de estacionamento disponível"
+                        stringResource(R.string.motopark_empty_default_title)
                     },
                     color = MotoParkTextPrimary,
                     fontSize = 17.sp,
@@ -439,9 +457,9 @@ fun EmptyParkingState(
                 )
                 Text(
                     text = if (hasActiveFilters) {
-                        "Ajuste ou limpe os filtros atuais para visualizar os locais cadastrados."
+                        stringResource(R.string.motopark_empty_filtered_subtitle)
                     } else {
-                        "Sincronize os dados oficiais ou sugira um local para começar."
+                        stringResource(R.string.motopark_empty_default_subtitle)
                     },
                     color = MotoParkTextSecondary,
                     fontSize = 14.sp,
@@ -450,14 +468,14 @@ fun EmptyParkingState(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (hasActiveFilters) {
                         OutlinedButton(onClick = onClearFilters) {
-                            Text("Limpar filtros", color = OrvioCyan)
+                            Text(stringResource(R.string.motopark_action_clear_filters), color = OrvioCyan)
                         }
                     }
                     Button(
                         onClick = onSuggestPoint,
                         colors = ButtonDefaults.buttonColors(containerColor = OrvioCyan, contentColor = OrvioNavy)
                     ) {
-                        Text("Sugerir local", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.motopark_action_suggest_point), fontWeight = FontWeight.Bold)
                     }
                 }
             }

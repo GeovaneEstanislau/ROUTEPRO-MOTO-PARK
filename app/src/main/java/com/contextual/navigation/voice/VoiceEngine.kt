@@ -10,6 +10,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.util.Log
+import com.contextual.navigation.R
 import com.contextual.navigation.logic.RiskEngine
 import com.contextual.navigation.logic.RouteSegment
 import java.util.*
@@ -71,10 +72,10 @@ class VoiceEngine(
         override fun onError(error: Int) {
             isListening = false
             val message = when (error) {
-                SpeechRecognizer.ERROR_NO_MATCH -> "Nenhuma fala detectada"
-                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Timeout de fala"
-                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Reconhecedor ocupado"
-                else -> "Erro: $error"
+                SpeechRecognizer.ERROR_NO_MATCH -> context.getString(R.string.voice_error_no_match)
+                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> context.getString(R.string.voice_error_timeout)
+                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> context.getString(R.string.voice_error_busy)
+                else -> context.getString(R.string.voice_error_generic, error)
             }
             Log.d(tag, "Status: $message")
         }
@@ -116,11 +117,11 @@ class VoiceEngine(
         when {
             command.contains("buraco") -> {
                 currentActiveSegment?.let { riskEngine.addManualEvent(it, "buraco") }
-                speak("Buraco registrado")
+                speak(context.getString(R.string.voice_hole_reported))
             }
             command.contains("blitz") || command.contains("polícia") -> {
                 currentActiveSegment?.let { riskEngine.addManualEvent(it, "blitz") }
-                speak("Alerta de policiamento registrado")
+                speak(context.getString(R.string.voice_police_reported))
             }
         }
     }

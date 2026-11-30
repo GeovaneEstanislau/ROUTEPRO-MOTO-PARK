@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -69,6 +70,8 @@ fun MotoParkMap(
     val currentOnMapCoordinatePicked by rememberUpdatedState(onMapCoordinatePicked)
     val currentOnMapEmptyTap by rememberUpdatedState(onMapEmptyTap)
     val currentIsPicking by rememberUpdatedState(isPickingCoordinate)
+    val activeDeliveryLabel = stringResource(R.string.motopark_active_delivery)
+    val userLocationLabel = stringResource(R.string.motopark_user_location)
 
     var lastAppliedCameraRequestId by remember { mutableLongStateOf(-1L) }
 
@@ -181,7 +184,7 @@ fun MotoParkMap(
                         id = "delivery_target"
                         position = GeoPoint(deliveryLatitude!!, deliveryLongitude!!)
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                        title = deliveryLabel ?: "Entrega ativa"
+                        title = deliveryLabel ?: activeDeliveryLabel
                         icon = ContextCompat.getDrawable(view.context, android.R.drawable.ic_menu_mylocation)
                     }
                     view.overlays.add(delMarker)
@@ -193,7 +196,7 @@ fun MotoParkMap(
                         id = "user_gps"
                         position = GeoPoint(userLatitude!!, userLongitude!!)
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                        title = "Sua localização"
+                        title = userLocationLabel
                         icon = ContextCompat.getDrawable(view.context, R.drawable.ic_navigation_arrow)
                     }
                     view.overlays.add(userMarker)

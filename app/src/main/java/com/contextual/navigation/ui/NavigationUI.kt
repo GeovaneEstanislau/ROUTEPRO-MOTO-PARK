@@ -208,12 +208,20 @@ fun NavigationScreen(
                     .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                     .border(1.dp, GlassBorder, CircleShape)
             ) {
-                Icon(Icons.Default.Close, contentDescription = "Sair", tint = Color.White)
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(R.string.action_exit),
+                    tint = Color.White
+                )
             }
             
             routeSegments.firstOrNull { it.alert != null }?.let {
                 Box(modifier = Modifier.align(Alignment.TopCenter).padding(top = 110.dp, start = 20.dp, end = 20.dp)) {
-                    AlertBanner(it.alert ?: "Atenção", it.riskScore.toFloat(), "Área Monitorada")
+                    AlertBanner(
+                        it.alert ?: stringResource(R.string.alert_default_title),
+                        it.riskScore.toFloat(),
+                        stringResource(R.string.alert_monitored_area)
+                    )
                 }
             }
         }
@@ -438,8 +446,18 @@ fun RecommendedSpeedGauge(speed: Double) {
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("SUGESTÃO", fontSize = 9.sp, color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Bold)
-            Text("${speed.toInt()} km/h", fontSize = 15.sp, color = Color.White, fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(R.string.speed_suggestion_label),
+                fontSize = 9.sp,
+                color = Color.White.copy(alpha = 0.7f),
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                stringResource(R.string.speed_value_kmh, speed.toInt()),
+                fontSize = 15.sp,
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
@@ -545,7 +563,12 @@ fun SpeedGauge(speed: Double, maxLimit: Double, hasAlert: Boolean, isOscillating
                 "${speed.toInt()}", fontSize = 42.sp, fontWeight = FontWeight.ExtraBold, 
                 color = Color.White, modifier = Modifier.graphicsLayer { alpha = if (hasAlert) 1f else 0.9f }
             )
-            Text("km/h", fontSize = 13.sp, color = Color.White.copy(alpha = 0.5f), fontWeight = FontWeight.Medium)
+            Text(
+                stringResource(R.string.unit_kmh),
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.5f),
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
@@ -567,9 +590,25 @@ fun GlassCard(modifier: Modifier = Modifier, alpha: Float = 0.15f, content: @Com
 fun SearchBarUI(query: String, onQueryChange: (String) -> Unit, onSearch: () -> Unit) {
     TextField(
         value = query, onValueChange = onQueryChange, modifier = Modifier.fillMaxWidth().padding(4.dp),
-        placeholder = { Text("Para onde vamos?", fontSize = 17.sp, color = Color.White.copy(alpha = 0.5f)) },
+        placeholder = {
+            Text(
+                stringResource(R.string.search_destination_placeholder),
+                fontSize = 17.sp,
+                color = Color.White.copy(alpha = 0.5f)
+            )
+        },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.White.copy(alpha = 0.6f)) },
-        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = onSearch) { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Ir", tint = OrvioCyan) } },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = onSearch) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = stringResource(R.string.action_go),
+                        tint = OrvioCyan
+                    )
+                }
+            }
+        },
         colors = TextFieldDefaults.colors(
             focusedTextColor = Color.White, unfocusedTextColor = Color.White,
             focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
@@ -620,7 +659,12 @@ fun SOSButton(modifier: Modifier, onClick: () -> Unit) {
             .clickable(interactionSource = interactionSource, indication = null) { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        Text("SOS", fontWeight = FontWeight.Black, fontSize = 20.sp, color = Color.White)
+        Text(
+            stringResource(R.string.sos_button_label),
+            fontWeight = FontWeight.Black,
+            fontSize = 20.sp,
+            color = Color.White
+        )
     }
 }
 

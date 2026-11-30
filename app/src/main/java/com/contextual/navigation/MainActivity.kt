@@ -24,6 +24,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.room.Room
@@ -138,7 +139,7 @@ class MainActivity : ComponentActivity() {
             onPanicTriggered = { triggerPanicAlert() },
             onNavigateIntent = { intentCmd ->
                 lifecycleScope.launch(Dispatchers.Main) {
-                    voiceAlertManager.speak("Calculando rota... $intentCmd")
+                    voiceAlertManager.speak(getString(R.string.voice_calculating_route, intentCmd))
                     fetchSuggestions(intentCmd)
                 }
             }
@@ -152,7 +153,7 @@ class MainActivity : ComponentActivity() {
         navigationEngine.onRerouteRequired = {
             lastDestination?.let { suggestion ->
                 lifecycleScope.launch(Dispatchers.Main) {
-                    voiceAlertManager.speak("Você saiu da rota. Recalculando...")
+                    voiceAlertManager.speak(getString(R.string.voice_rerouting))
                     startRide(suggestion, isReroute = true)
                 }
             }
@@ -206,7 +207,7 @@ class MainActivity : ComponentActivity() {
                 isNavigating = isNavigating,
                 currentSpeed = speed,
                 isSafeMoment = true,
-                activeRouteName = "Orvio Intelligent",
+                activeRouteName = stringResource(R.string.default_route_name),
                 userLocation = userLoc,
                 userBearing = bearing,
                 maxSpeedLimit = maxSpeed,
@@ -221,11 +222,11 @@ class MainActivity : ComponentActivity() {
                 onMapReady = { },
                 navigationAI = navigationAI,
                 onVoiceTrigger = { 
-                    voiceAlertManager.speak("Ouvindo emergências...")
+                    voiceAlertManager.speak(getString(R.string.voice_listening_emergencies))
                     voiceController.start(forDestination = false)
                 },
                 onVoiceTriggerDestination = {
-                    voiceAlertManager.speak("Fale o novo destino...")
+                    voiceAlertManager.speak(getString(R.string.voice_speak_destination))
                     voiceController.start(forDestination = true)
                 },
                 isSilentConfirmationActive = silentConfirm,
@@ -280,11 +281,13 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("orvio_prefs", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("disclaimer_accepted", false)) {
             AlertDialog.Builder(this)
-                .setTitle("Aviso de Segurança")
-                .setMessage("O Orvio fornece sugestões de rotas com base em dados de segurança. A decisão final é sempre sua.")
+                .setTitle(getString(R.string.legal_disclaimer_title))
+                .setMessage(getString(R.string.legal_disclaimer_message))
                 .setCancelable(false)
-                .setPositiveButton("Entendi") { _, _ -> prefs.edit().putBoolean("disclaimer_accepted", true).apply() }
-                .setNegativeButton("Sair") { _, _ -> finish() }
+                .setPositiveButton(getString(R.string.action_understood)) { _, _ ->
+                    prefs.edit().putBoolean("disclaimer_accepted", true).apply()
+                }
+                .setNegativeButton(getString(R.string.action_exit)) { _, _ -> finish() }
                 .show()
         }
     }
@@ -312,7 +315,7 @@ class MainActivity : ComponentActivity() {
 
     private fun startRide(suggestion: LocationSuggestion, isReroute: Boolean = false) {
         val loc = viewModel.userLocation.value ?: run {
-            Toast.makeText(this, "Aguardando GPS...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.waiting_gps), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -337,7 +340,7 @@ class MainActivity : ComponentActivity() {
                     navigationEngine.activateRoute(smartRoute)
                     Toast.makeText(this@MainActivity, smartRoute.explanation, Toast.LENGTH_LONG).show()
                 } else {
-                    Toast.makeText(this@MainActivity, "Erro na rota.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.route_error), Toast.LENGTH_SHORT).show()
                     viewModel.setNavigating(false)
                 }
             }
@@ -431,10 +434,10 @@ class MainActivity : ComponentActivity() {
     private fun handleTelemetryEvent(type: String, force: Double) {
         if (type == "SUDDEN_BRAKE") {
             vibrate(200L)
-            Toast.makeText(this, "Frenagem Brusca Detectada!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.telemetry_sudden_brake), Toast.LENGTH_SHORT).show()
         } else if (type == "AGGRESSIVE_ACCEL") {
             vibrate(100L)
-            Toast.makeText(this, "Aceleração Agressiva!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.telemetry_aggressive_accel), Toast.LENGTH_SHORT).show()
         }
     }
 

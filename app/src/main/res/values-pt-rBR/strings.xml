@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RoutePro MotoPark</string>
+    <string name="default_route_name">Navegação Inteligente RoutePro</string>
+    <string name="waiting_gps">Aguardando sinal do GPS...</string>
+    <string name="speed_label">Velocidade: %.1f km/h</string>
+    <string name="route_label">Rota: %s</string>
+    <string name="start_nav_button">Iniciar navegação / câmera</string>
+    <string name="safe_moment">MOMENTO SEGURO: Guia por voz ativo</string>
+    <string name="unsafe_moment">ATENÇÃO: Sugestões bloqueadas</string>
+    <string name="map_placeholder">O mapa será exibido aqui</string>
+    <string name="risk_label">Nível de risco: %s</string>
+
+    <!-- Status de risco -->
+    <string name="risk_low">Seguro (Verde)</string>
+    <string name="risk_medium">Atenção (Amarelo)</string>
+    <string name="risk_high">Risco alto (Vermelho) - Evite esta área!</string>
+
+    <!-- Mensagens de registro e retorno -->
+    <string name="empty_trip">Trajeto vazio.</string>
+    <string name="route_recognized">Rota \'%s\' reconhecida e frequência atualizada.</string>
+    <string name="new_route_saved">Novo padrão de rota salvo no banco local.</string>
+    <string name="trip_date_prefix">Trajeto em </string>
+
+    <!-- Mensagens da tela principal e telemetria -->
+    <string name="legal_disclaimer_title">Aviso de Segurança</string>
+    <string name="legal_disclaimer_message">O RoutePro MotoPark fornece sugestões de rotas com base em dados de segurança e informações públicas de Belo Horizonte. A decisão final no trânsito é sempre sua.</string>
+    <string name="action_understood">Entendi</string>
+    <string name="action_exit">Sair</string>
+    <string name="action_go">Ir</string>
+    <string name="route_error">Erro ao calcular a rota.</string>
+    <string name="telemetry_sudden_brake">Frenagem brusca detectada!</string>
+    <string name="telemetry_aggressive_accel">Aceleração brusca detectada!</string>
+
+    <!-- Alertas e HUD de navegação -->
+    <string name="alert_default_title">Atenção</string>
+    <string name="alert_monitored_area">Área monitorada</string>
+    <string name="speed_suggestion_label">SUGESTÃO</string>
+    <string name="speed_value_kmh">%d km/h</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="search_destination_placeholder">Para onde vamos?</string>
+    <string name="sos_button_label">SOS</string>
+
+    <!-- Comandos e retornos de voz (pt-BR) -->
+    <string name="voice_calculating_route">Calculando rota para %s...</string>
+    <string name="voice_rerouting">Você saiu da rota. Recalculando...</string>
+    <string name="voice_listening_emergencies">Ouvindo alertas de emergência...</string>
+    <string name="voice_speak_destination">Fale o novo destino...</string>
+    <string name="voice_hole_reported">Buraco registrado</string>
+    <string name="voice_police_reported">Alerta de policiamento registrado</string>
+    <string name="voice_error_no_match">Nenhuma fala detectada</string>
+    <string name="voice_error_timeout">Tempo limite de fala esgotado</string>
+    <string name="voice_error_busy">Reconhecedor de voz ocupado</string>
+    <string name="voice_error_generic">Erro no reconhecimento de voz: %d</string>
+
+    <!-- Moto Park: badges, estados e ações comunitárias -->
+    <string name="motopark_status_official">Fonte oficial</string>
+    <string name="motopark_status_confirmed">Confirmado</string>
+    <string name="motopark_status_unverified">Não verificado</string>
+    <string name="motopark_status_under_review">Em análise</string>
+    <string name="motopark_status_disabled">Desativado</string>
+    <string name="motopark_source_official">PBH / Oficial</string>
+    <string name="motopark_source_community">Sugestão local</string>
+    <string name="motopark_source_manual">CSV manual</string>
+    <string name="motopark_source_external">Fonte externa</string>
+    <string name="motopark_field_not_verified">Sem confirmação recente em campo</string>
+    <string name="motopark_field_confirmed_local">Confirmado localmente (%dx neste aparelho)</string>
+    <string name="motopark_field_issue_reported">Inconsistência reportada localmente</string>
+    <string name="motopark_location_denied">Localização não autorizada. Exibindo mapa em %1$s/%2$s.</string>
+    <string name="motopark_waiting_gps">Aguardando sinal do GPS. Mapa centralizado em %1$s/%2$s.</string>
+    <string name="motopark_action_authorize">Autorizar</string>
+    <string name="motopark_action_center">Centro</string>
+    <string name="motopark_local_cache_date">Cache local de %1$s (%2$d pontos).</string>
+    <string name="motopark_no_local_cache">Sem cache local importado.</string>
+    <string name="motopark_offline_mode">Modo offline · %s</string>
+    <string name="motopark_sync_prompt">Sincronize para obter os dados oficiais mais recentes.</string>
+    <string name="motopark_action_refresh">Atualizar</string>
+    <string name="motopark_rider_safety_notice">Segurança no trânsito: consulte detalhes e cadastros somente com a moto parada.</string>
+    <string name="motopark_loading_points">Carregando pontos de estacionamento...</string>
+    <string name="motopark_error_title">Erro ao carregar estacionamentos</string>
+    <string name="motopark_action_retry">Tentar novamente</string>
+    <string name="motopark_empty_filtered_title">Nenhum ponto corresponde aos filtros</string>
+    <string name="motopark_empty_default_title">Nenhum ponto de estacionamento disponível</string>
+    <string name="motopark_empty_filtered_subtitle">Ajuste ou limpe os filtros atuais para visualizar os locais cadastrados.</string>
+    <string name="motopark_empty_default_subtitle">Sincronize os dados oficiais ou sugira um local para começar.</string>
+    <string name="motopark_action_clear_filters">Limpar filtros</string>
+    <string name="motopark_action_suggest_point">Sugerir local</string>
+    <string name="motopark_active_delivery">Entrega ativa</string>
+    <string name="motopark_user_location">Sua localização</string>
+    <string name="motopark_no_internet">Sem conexão com a internet. Exibindo dados armazenados localmente.</string>
+    <string name="motopark_pbh_up_to_date">Base da PBH já está atualizada (%d pontos).</string>
+    <string name="motopark_pbh_updated">Base da PBH atualizada: %d pontos.</string>
+    <string name="motopark_manual_import_success">Importação manual concluída: %d locais adicionados.</string>
+    <string name="motopark_city_configured">Cidade padrão configurada: %1$s/%2$s</string>
+    <string name="motopark_no_nearby_delivery">Nenhum estacionamento próximo identificado para %s.</string>
+    <string name="motopark_nearby_delivery_found">%1$d opções próximas à entrega em %2$s.</string>
+    <string name="motopark_pick_map_location">Toque no mapa para escolher a localização do estacionamento.</string>
+    <string name="motopark_suggestion_saved">Sugestão salva localmente neste dispositivo (status: Não verificado).</string>
+    <string name="motopark_error_saving_suggestion">Erro ao salvar sugestão.</string>
+    <string name="motopark_confirmation_saved">Confirmação registrada localmente neste dispositivo.</string>
+    <string name="motopark_error_confirming_point">Falha ao confirmar ponto.</string>
+    <string name="motopark_issue_reported">Problema reportado localmente. Ponto marcado como \'Em análise\'.</string>
+    <string name="motopark_error_reporting_issue">Falha ao enviar reporte.</string>
+    <string name="motopark_update_suggestion_saved">Sugestão de atualização salva localmente (dados oficiais preservados).</string>
+    <string name="motopark_custom_tile_server">Servidor personalizado</string>
+    <string name="motopark_custom_tile_attribution">© OpenStreetMap / Servidor configurado</string>
+
+    <!-- Slogans RoutePro -->
+    <string name="slogan_1">Alertas em tempo real para você pilotar com tranquilidade.</string>
+    <string name="slogan_2">Seu copiloto inteligente na cidade.</string>
+    <string name="slogan_3">A inteligência que guia você com segurança.</string>
+    <string name="slogan_4">GPS conectado à cidade, inteligência a seu favor.</string>
+</resources>
