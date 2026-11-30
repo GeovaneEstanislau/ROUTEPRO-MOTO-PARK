@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">Orvio - Navegação Inteligente</string>
+    <string name="waiting_gps">Aguardando sinal do GPS...</string>
+    <string name="speed_label">Velocidade: %.1f km/h</string>
+    <string name="route_label">Rota: %s</string>
+    <string name="start_nav_button">Iniciar Navegação / Dashcam</string>
+    <string name="safe_moment">MOMENTO SEGURO: TTS Ativo</string>
+    <string name="unsafe_moment">ATENÇÃO: Sugestões Bloqueadas</string>
+    <string name="map_placeholder">Mapa OSM será renderizado aqui</string>
+    <string name="risk_label">Nível de Risco: %s</string>
+
+    <!-- Status de Risco -->
+    <string name="risk_low">Seguro (Verde)</string>
+    <string name="risk_medium">Atenção (Amarelo)</string>
+    <string name="risk_high">Risco Alto (Vermelho) - Evite esta área!</string>
+
+    <!-- Mensagens de Log/Feedback -->
+    <string name="empty_trip">Trajeto vazio.</string>
+    <string name="route_recognized">Rota \'%s\' reconhecida e frequência incrementada.</string>
+    <string name="new_route_saved">Novo padrão de rota salvo no banco local.</string>
+    <string name="trip_date_prefix">Trajeto em </string>
+
+    <!-- Slogans Orvio -->
+    <string name="slogan_1">Alertas em tempo real, para você dirigir tranquilo.</string>
+    <string name="slogan_2">Seu copiloto inteligente na cidade.</string>
+    <string name="slogan_3">A IA que guia você com segurança.</string>
+    <string name="slogan_4">GPS com olhos na cidade, IA a seu favor.</string>
+</resources>
