@@ -34,9 +34,7 @@ class AtomicityVerificationTest {
 
         // Wrap the real DAO to throw only on insertImportMetadata()
         val faultyDao = object : MotoParkDao by realDao {
-            override suspend fun insertImportMetadata(entity: com.contextual.navigation.motopark.data.ParkingImportMetadataEntity) {
-                throw RuntimeException("Simulated failure while inserting import metadata")
-            }(entity: com.contextual.navigation.motopark.data.ParkingImportMetadataEntity) {
+            override suspend fun insertImportMetadata(metadata: com.contextual.navigation.motopark.data.ParkingImportMetadataEntity) {
                 throw RuntimeException("Simulated failure while inserting import metadata")
             }
         }
@@ -76,6 +74,7 @@ class AtomicityVerificationTest {
         )
 
         val meta = ParkingImportMetadata(
+            id = "meta_1",
             originType = ParkingSourceType.OFFICIAL,
             datasetId = "ds_1",
             datasetTitle = "Dataset A",
@@ -85,19 +84,6 @@ class AtomicityVerificationTest {
             licenseName = null,
             sourcePublishedAt = null,
             importedAt = 2_000L,
-            recordCount = 1,
-            uniqueLocationCount = 1,
-            statusMessage = "ok"
-        )
-            originType = ParkingSourceType.OFFICIAL,
-            datasetId = "ds_1",
-            datasetTitle = "Dataset A",
-            resourceId = null,
-            resourceName = "resource",
-            sourceName = "Dataset A",
-            licenseName = null,
-            sourcePublishedAt = null,
-            importTimestamp = 2_000L,
             recordCount = 1,
             uniqueLocationCount = 1,
             statusMessage = "ok"
