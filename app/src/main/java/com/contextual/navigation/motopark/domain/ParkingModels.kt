@@ -59,6 +59,9 @@ enum class ContributionType(val labelPt: String) {
 enum class ContributionStatus(val labelPt: String) {
     SUBMITTED("Enviada"),
     UNDER_REVIEW("Em análise"),
+    PENDING_SYNC("Aguardando sincronização"),
+    SYNCED("Sincronizada"),
+    SYNC_FAILED("Falha na sincronização"),
     ACCEPTED("Aceita"),
     REJECTED("Rejeitada"),
     INCORPORATED("Incorporada"),

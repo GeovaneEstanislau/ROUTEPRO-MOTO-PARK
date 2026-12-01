@@ -93,7 +93,8 @@ fun NavigationScreen(
     externalSafetyEvents: List<ExternalRiskEntity> = emptyList(),
     isMapLockActive: Boolean = true,
     onMapInteraction: () -> Unit = {},
-    destinationPoint: GeoPoint? = null
+    destinationPoint: GeoPoint? = null,
+    onOpenMotoPark: () -> Unit = {}
 ) {
     val isDarkMode = isSystemInDarkTheme()
     var searchQuery by remember { mutableStateOf("") }
@@ -122,6 +123,21 @@ fun NavigationScreen(
             onInteraction = onMapInteraction,
             destinationPoint = destinationPoint
         )
+
+        IconButton(
+            onClick = onOpenMotoPark,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 50.dp, end = 20.dp)
+                .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                .border(1.dp, GlassBorder, CircleShape)
+        ) {
+            Icon(
+                Icons.Default.LocalParking,
+                contentDescription = stringResource(R.string.motopark_action_open),
+                tint = Color.White
+            )
+        }
 
         // Gradient overlay for better HUD readability
         Box(

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.contextual.navigation.R
 import com.contextual.navigation.motopark.domain.CityViewportConfig
+import com.contextual.navigation.motopark.domain.ContributionStatus
 import com.contextual.navigation.motopark.domain.FieldVerificationState
 import com.contextual.navigation.motopark.domain.ParkingImportMetadata
 import com.contextual.navigation.motopark.domain.ParkingSourceType
@@ -120,6 +121,25 @@ fun ParkingSourceBadge(
         icon = icon,
         modifier = modifier
     )
+}
+
+@Composable
+fun ContributionSyncBadge(
+    status: ContributionStatus,
+    modifier: Modifier = Modifier
+) {
+    val (color, icon, label) = when (status) {
+        ContributionStatus.PENDING_SYNC ->
+            Triple(OrvioAmber, Icons.Default.HourglassTop, stringResource(R.string.motopark_sync_pending))
+        ContributionStatus.SYNCED ->
+            Triple(MotoParkOfficialGreen, Icons.Default.Verified, stringResource(R.string.motopark_sync_complete))
+        ContributionStatus.SYNC_FAILED ->
+            Triple(OrvioDanger, Icons.Default.ErrorOutline, stringResource(R.string.motopark_sync_failed))
+        else ->
+            Triple(MotoParkTextSecondary, Icons.Default.Info, status.labelPt)
+    }
+
+    StatusPill(label = label, color = color, icon = icon, modifier = modifier)
 }
 
 @Composable

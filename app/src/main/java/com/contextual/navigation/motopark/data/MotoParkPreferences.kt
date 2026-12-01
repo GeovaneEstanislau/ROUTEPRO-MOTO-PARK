@@ -94,6 +94,18 @@ class MotoParkPreferences(context: Context) {
         return generated
     }
 
+    fun getOrCreateCommunityDevicePseudonym(): String {
+        val existing = prefs.getString(KEY_COMMUNITY_DEVICE_PSEUDONYM, null)
+        val validExisting = existing?.let {
+            runCatching { UUID.fromString(it).toString() }.getOrNull()
+        }
+        if (validExisting != null) return validExisting
+
+        val generated = UUID.randomUUID().toString()
+        prefs.edit().putString(KEY_COMMUNITY_DEVICE_PSEUDONYM, generated).apply()
+        return generated
+    }
+
     companion object {
         private const val PREFS_NAME = "routepro_motopark_prefs"
         private const val KEY_CITY_ID = "city_id"
@@ -108,5 +120,6 @@ class MotoParkPreferences(context: Context) {
         private const val KEY_MAP_PROVIDER_ID = "map_provider_id"
         private const val KEY_CUSTOM_TILE_URL = "custom_tile_url"
         private const val KEY_PSEUDONYM_ID = "local_device_pseudonym_id"
+        private const val KEY_COMMUNITY_DEVICE_PSEUDONYM = "community_device_pseudonym_uuid"
     }
 }

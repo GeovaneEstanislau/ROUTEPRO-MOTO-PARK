@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.room.Room
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.contextual.navigation.BuildConfig
 import com.contextual.navigation.data.*
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
@@ -21,8 +22,8 @@ class SSPSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     
     // Configura cliente temporário para o Worker
     private val supabase = createSupabaseClient(
-        supabaseUrl = "https://frvsbzelcypzlktoeiuu.supabase.co",
-        supabaseKey = "sb_publishable_14daLR5pI2Ea0mexWiz7FQ_xwaJ8jx9"
+        supabaseUrl = BuildConfig.SUPABASE_URL,
+        supabaseKey = BuildConfig.SUPABASE_ANON_KEY
     ) {
         install(Postgrest)
     }
@@ -85,8 +86,6 @@ class SSPSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         } catch (e: Exception) {
             Log.e(tag, "Erro crítico no Worker: ${e.message}")
             Result.retry()
-        } finally {
-            db.close()
         }
     }
 }

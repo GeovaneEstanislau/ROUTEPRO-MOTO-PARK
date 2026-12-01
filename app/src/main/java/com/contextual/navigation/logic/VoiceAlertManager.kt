@@ -1,8 +1,13 @@
 package com.contextual.navigation.logic
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.TextToSpeech
+import android.util.Log
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * ORVIO VOICE ALERT SYSTEM
@@ -10,7 +15,11 @@ import java.util.*
  */
 class VoiceAlertManager(context: Context) : TextToSpeech.OnInitListener {
 
-    private var tts: TextToSpeech = TextToSpeech(context, this)
+    private val tag = "VoiceAlertManager"
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val pendingActions = ConcurrentHashMap<String, () -> Unit>()
+    private var nextUtteranceId = 0
+    private var tts: TextToSpeech = TextToSpeech(context.applicationContext, this)
     private var isReady = false
     private var isSilentMode = false
 
@@ -19,6 +28,22 @@ class VoiceAlertManager(context: Context) : TextToSpeech.OnInitListener {
             val result = tts.setLanguage(Locale("pt", "BR"))
             if (result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED) {
                 isReady = true
+                tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) = Unit
+
+                    override fun onDone(utteranceId: String?) {
+                        utteranceId?.let(::completeAction)
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        utteranceId?.let(::completeAction)
+                    }
+
+                    override fun onError(utteranceId: String?, errorCode: Int) {
+                        utteranceId?.let(::completeAction)
+                    }
+                })
             }
         }
     }
@@ -52,8 +77,31 @@ class VoiceAlertManager(context: Context) : TextToSpeech.OnInitListener {
         }
     }
 
+    fun speakThen(text: String, action: () -> Unit) {
+        mainHandler.post {
+            if (isSilentMode || !isReady) {
+                Log.w(tag, "TTS indisponível ou silencioso; executando ação crítica sem feedback de voz")
+                action()
+                return@post
+            }
+
+            val utteranceId = "orvio_alert_${nextUtteranceId++}"
+            pendingActions[utteranceId] = action
+            if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId) == TextToSpeech.ERROR) {
+                completeAction(utteranceId)
+            }
+        }
+    }
+
+    private fun completeAction(utteranceId: String) {
+        pendingActions.remove(utteranceId)?.let { action ->
+            mainHandler.post(action)
+        }
+    }
+
     fun shutdown() {
         tts.stop()
         tts.shutdown()
+        pendingActions.clear()
     }
 }

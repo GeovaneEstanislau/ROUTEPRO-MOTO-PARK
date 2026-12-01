@@ -329,7 +329,6 @@ abstract class AppDatabase : RoomDatabase() {
                     "navigation_orvio.db"
                 )
                     .addMigrations(MIGRATION_6_7)
-                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = instance
                 instance

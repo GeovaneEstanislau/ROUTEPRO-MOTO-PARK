@@ -54,8 +54,7 @@ data class ParkingUpdateSuggestionInput(
 )
 
 /**
- * Extension point for future remote moderation & community synchronization backend.
- * Currently, no shared remote Moto Park community server exists.
+ * Extension point for community synchronization while preserving local writes.
  */
 interface ParkingCommunitySyncGateway {
     val isSharedSyncAvailable: Boolean
@@ -139,7 +138,7 @@ interface ParkingRepository {
 
 /**
  * Room-backed implementation keeping official data integrity intact and persisting
- * community suggestions/confirmations/reports transparently on the local device.
+ * community suggestions/confirmations/reports before any remote synchronization.
  */
 class RoomParkingRepository(
     private val dao: MotoParkDao,
@@ -236,8 +235,8 @@ class RoomParkingRepository(
         if (trimmedName.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("Informe um nome ou referência para o local."))
         }
-        if (!CoordinateValidator.isValidWgs84(input.latitude, input.longitude)) {
-            return@withContext Result.failure(IllegalArgumentException("Coordenadas inválidas para o ponto."))
+        if (!CoordinateValidator.isWithinBrazilBounds(input.latitude, input.longitude)) {
+            return@withContext Result.failure(IllegalArgumentException("Coordenadas fora dos limites do Brasil."))
         }
         if (input.capacity != null && input.capacity <= 0) {
             return@withContext Result.failure(IllegalArgumentException("Quantidade de vagas deve ser maior que zero."))
@@ -284,7 +283,7 @@ class RoomParkingRepository(
             id = "contrib_${UUID.randomUUID()}",
             parkingPointId = pointId,
             type = ContributionType.NEW_SUGGESTION,
-            status = ContributionStatus.SUBMITTED,
+            status = ContributionStatus.PENDING_SYNC,
             title = trimmedName,
             note = input.notes?.trim()?.takeIf { it.isNotEmpty() },
             suggestedLatitude = input.latitude,
@@ -300,7 +299,7 @@ class RoomParkingRepository(
             devicePseudonymId = devicePseudonymId,
             createdAt = now,
             updatedAt = now,
-            isSyncedToBackend = syncGateway.isSharedSyncAvailable
+            isSyncedToBackend = false
         )
 
         dao.upsertParkingPoint(point.toEntity())

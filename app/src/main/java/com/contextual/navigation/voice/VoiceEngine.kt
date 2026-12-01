@@ -9,11 +9,16 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.contextual.navigation.R
 import com.contextual.navigation.logic.RiskEngine
 import com.contextual.navigation.logic.RouteSegment
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * ORVIO VOICE ENGINE - V2
@@ -22,7 +27,8 @@ import java.util.*
 class VoiceEngine(
     private val context: Context,
     private val riskEngine: RiskEngine,
-    private val onCommandProcessed: (String) -> Unit
+    private val onCommandProcessed: (VoiceCommand) -> Unit,
+    private val minimumConfidence: Float = VoiceCommandFilter.DEFAULT_MIN_CONFIDENCE
 ) : TextToSpeech.OnInitListener {
 
     private val tag = "ORVIO_VOICE"
@@ -31,7 +37,11 @@ class VoiceEngine(
     private var isTtsReady = false
     private var isListening = false
     private val mainHandler = Handler(Looper.getMainLooper())
-    
+    private val pendingSpeechActions = ConcurrentHashMap<String, () -> Unit>()
+    private val _recognitionState = MutableStateFlow<VoiceRecognitionState>(VoiceRecognitionState.Idle)
+    val recognitionState: StateFlow<VoiceRecognitionState> = _recognitionState.asStateFlow()
+    private var nextUtteranceId = 0
+
     private var currentActiveSegment: RouteSegment? = null
 
     init {
@@ -56,16 +66,29 @@ class VoiceEngine(
         override fun onReadyForSpeech(params: Bundle?) {
             Log.d(tag, "Ouvindo...")
             isListening = true
+            _recognitionState.value = VoiceRecognitionState.Listening
         }
 
         override fun onResults(results: Bundle?) {
             isListening = false
             val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-            val command = matches?.firstOrNull()?.lowercase() ?: ""
-            
-            if (command.isNotEmpty()) {
-                processInternalCommand(command)
-                onCommandProcessed(command)
+            val confidence = results
+                ?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
+                ?.firstOrNull()
+            when (val evaluation = VoiceCommandFilter.evaluate(
+                text = matches?.firstOrNull(),
+                confidence = confidence,
+                minimumConfidence = minimumConfidence
+            )) {
+                is VoiceCommandEvaluation.Accepted -> {
+                    _recognitionState.value = VoiceRecognitionState.Accepted(evaluation.command)
+                    processInternalCommand(evaluation.command)
+                    onCommandProcessed(evaluation.command)
+                }
+                is VoiceCommandEvaluation.IgnoredNoise -> {
+                    _recognitionState.value = VoiceRecognitionState.IgnoredNoise(evaluation.reason)
+                    Log.d(tag, "Transcrição ignorada: ${evaluation.reason}")
+                }
             }
         }
 
@@ -77,7 +100,8 @@ class VoiceEngine(
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> context.getString(R.string.voice_error_busy)
                 else -> context.getString(R.string.voice_error_generic, error)
             }
-            Log.d(tag, "Status: $message")
+            _recognitionState.value = VoiceRecognitionState.IgnoredNoise("recognition_error_$error")
+            Log.d(tag, "Ruído/erro de reconhecimento ignorado: $message")
         }
 
         override fun onBeginningOfSpeech() {}
@@ -113,13 +137,16 @@ class VoiceEngine(
         }
     }
 
-    private fun processInternalCommand(command: String) {
+    private fun processInternalCommand(command: VoiceCommand) {
+        if (command.intent != VoiceIntent.ROAD_ALERT) return
+
         when {
-            command.contains("buraco") -> {
+            command.normalizedText.containsPhrase("buraco") -> {
                 currentActiveSegment?.let { riskEngine.addManualEvent(it, "buraco") }
                 speak(context.getString(R.string.voice_hole_reported))
             }
-            command.contains("blitz") || command.contains("polícia") -> {
+            command.normalizedText.containsPhrase("blitz") ||
+                command.normalizedText.containsPhrase("policia") -> {
                 currentActiveSegment?.let { riskEngine.addManualEvent(it, "blitz") }
                 speak(context.getString(R.string.voice_police_reported))
             }
@@ -130,6 +157,22 @@ class VoiceEngine(
         if (status == TextToSpeech.SUCCESS) {
             tts?.language = Locale("pt", "BR")
             isTtsReady = true
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+
+                override fun onDone(utteranceId: String?) {
+                    utteranceId?.let(::completeSpeechAction)
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    utteranceId?.let(::completeSpeechAction)
+                }
+
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    utteranceId?.let(::completeSpeechAction)
+                }
+            })
         }
     }
 
@@ -145,8 +188,35 @@ class VoiceEngine(
         }
     }
 
+    fun speakThen(message: String, action: () -> Unit) {
+        mainHandler.post {
+            if (!isTtsReady) {
+                Log.w(tag, "TTS indisponível; prosseguindo com a ação crítica")
+                action()
+                return@post
+            }
+
+            val utteranceId = "orvio_voice_${nextUtteranceId++}"
+            pendingSpeechActions[utteranceId] = action
+            val result = tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+            if (result == TextToSpeech.ERROR || result == null) {
+                completeSpeechAction(utteranceId)
+            }
+        }
+    }
+
+    private fun completeSpeechAction(utteranceId: String) {
+        pendingSpeechActions.remove(utteranceId)?.let { action ->
+            mainHandler.post(action)
+        }
+    }
+
     fun shutdown() {
         speechRecognizer?.destroy()
         tts?.shutdown()
+        pendingSpeechActions.clear()
     }
+
+    private fun String.containsPhrase(phrase: String): Boolean =
+        " $this ".contains(" $phrase ")
 }

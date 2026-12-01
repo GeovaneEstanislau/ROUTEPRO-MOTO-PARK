@@ -36,6 +36,7 @@ data class DeliveryBridgeContext(
 data class MotoParkUiState(
     val isLoading: Boolean = true,
     val isSyncing: Boolean = false,
+    val isSubmittingSuggestion: Boolean = false,
     val errorMessage: String? = null,
     val feedbackMessage: String? = null,
     val viewMode: MotoParkViewMode = MotoParkViewMode.MAP,

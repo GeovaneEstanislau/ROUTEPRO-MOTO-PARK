@@ -5,12 +5,14 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.contextual.navigation.R
 import com.contextual.navigation.data.AppDatabase
 import com.contextual.navigation.delivery.DeliveryParkingBridge
 import com.contextual.navigation.delivery.DeliveryStop
+import com.contextual.navigation.motopark.data.CommunityParkingSyncWorker
 import com.contextual.navigation.motopark.data.MotoParkPreferences
 import com.contextual.navigation.motopark.data.NewParkingSuggestionInput
 import com.contextual.navigation.motopark.data.ParkingRepository
@@ -57,6 +59,7 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
     init {
         observeRepositoryStreams()
         initializeMotoParkData()
+        schedulePendingCommunitySync()
     }
 
     private fun observeRepositoryStreams() {
@@ -413,6 +416,12 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
 
     fun onMapCoordinatePicked(latitude: Double, longitude: Double) {
         if (!_uiState.value.isPickingCoordinateForSuggestion) return
+        if (!CoordinateValidator.isWithinBrazilBounds(latitude, longitude)) {
+            _uiState.update {
+                it.copy(feedbackMessage = str(R.string.motopark_invalid_suggestion_coordinates))
+            }
+            return
+        }
         _uiState.update {
             it.copy(
                 isPickingCoordinateForSuggestion = false,
@@ -433,22 +442,60 @@ class MotoParkViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun submitNewSuggestion(input: NewParkingSuggestionInput) {
+        if (!CoordinateValidator.isWithinBrazilBounds(input.latitude, input.longitude)) {
+            _uiState.update {
+                it.copy(errorMessage = str(R.string.motopark_invalid_suggestion_coordinates))
+            }
+            return
+        }
+
         viewModelScope.launch {
-            val pseudonym = preferences.getOrCreateLocalPseudonymId()
+            _uiState.update { it.copy(isSubmittingSuggestion = true, errorMessage = null) }
+            val pseudonym = preferences.getOrCreateCommunityDevicePseudonym()
             repository.suggestNewParkingPoint(input, pseudonym)
                 .onSuccess { created ->
+                    val schedulingError = runCatching {
+                        CommunityParkingSyncWorker.enqueue(getApplication<Application>())
+                    }.exceptionOrNull()
+                    if (schedulingError != null) {
+                        Log.e("MotoParkViewModel", "Falha ao agendar sincronização comunitária.", schedulingError)
+                    }
                     _uiState.update {
                         it.copy(
+                            isSubmittingSuggestion = false,
                             showSuggestionForm = false,
                             selectedPoint = created,
                             cameraCommand = MapCameraCommand(created.latitude, created.longitude, 17.5),
-                            feedbackMessage = str(R.string.motopark_suggestion_saved)
+                            feedbackMessage = str(
+                                if (schedulingError == null) {
+                                    R.string.motopark_suggestion_saved
+                                } else {
+                                    R.string.motopark_suggestion_saved_sync_pending
+                                }
+                            )
                         )
                     }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(errorMessage = err.message ?: str(R.string.motopark_error_saving_suggestion)) }
+                    _uiState.update {
+                        it.copy(
+                            isSubmittingSuggestion = false,
+                            errorMessage = err.message ?: str(R.string.motopark_error_saving_suggestion)
+                        )
+                    }
                 }
+        }
+    }
+
+    private fun schedulePendingCommunitySync() {
+        viewModelScope.launch {
+            val pending = db.motoParkDao().getPendingCommunitySuggestions()
+            if (pending.isEmpty()) return@launch
+            runCatching {
+                CommunityParkingSyncWorker.enqueue(getApplication<Application>())
+            }.onFailure { error ->
+                Log.e("MotoParkViewModel", "Falha ao reagendar contribuições comunitárias pendentes.", error)
+            }
         }
     }
 

@@ -196,6 +196,25 @@ interface MotoParkDao {
     @Query("SELECT * FROM parking_contributions WHERE parkingPointId = :pointId ORDER BY createdAt DESC")
     suspend fun getContributionsForPoint(pointId: String): List<ParkingContributionEntity>
 
+    @Query(
+        "SELECT * FROM parking_contributions " +
+            "WHERE type = 'NEW_SUGGESTION' AND status IN ('PENDING_SYNC', 'SYNC_FAILED') " +
+            "ORDER BY createdAt ASC"
+    )
+    suspend fun getPendingCommunitySuggestions(): List<ParkingContributionEntity>
+
+    @Query(
+        "UPDATE parking_contributions SET status = 'SYNCED', isSyncedToBackend = 1, updatedAt = :updatedAt " +
+            "WHERE id = :contributionId"
+    )
+    suspend fun markCommunitySuggestionSynced(contributionId: String, updatedAt: Long = System.currentTimeMillis())
+
+    @Query(
+        "UPDATE parking_contributions SET status = 'SYNC_FAILED', isSyncedToBackend = 0, updatedAt = :updatedAt " +
+            "WHERE id = :contributionId"
+    )
+    suspend fun markCommunitySuggestionSyncFailed(contributionId: String, updatedAt: Long = System.currentTimeMillis())
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertContribution(contribution: ParkingContributionEntity)
 

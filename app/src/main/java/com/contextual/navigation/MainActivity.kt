@@ -35,6 +35,8 @@ import com.contextual.navigation.ai.NavigationAI
 import com.contextual.navigation.ui.MainViewModel
 import com.contextual.navigation.ui.NavigationScreen
 import com.contextual.navigation.voice.VoiceEngine
+import com.contextual.navigation.motopark.ui.MotoParkMapScreen
+import com.contextual.navigation.motopark.ui.MotoParkViewModel
 import com.google.android.gms.location.*
 import org.osmdroid.config.Configuration
 import org.osmdroid.util.GeoPoint
@@ -65,12 +67,14 @@ class MainActivity : ComponentActivity() {
     
     // New Managers
     private val viewModel: MainViewModel by viewModels()
+    private val motoParkViewModel: MotoParkViewModel by viewModels()
+    private val isMotoParkVisible = mutableStateOf(false)
     private lateinit var telemetryManager: TelemetryManager
     private lateinit var voiceController: VoiceController
 
     private val supabase = createSupabaseClient(
-        supabaseUrl = "https://frvsbzelcypzlktoeiuu.supabase.co",
-        supabaseKey = "sb_publishable_14daLR5pI2Ea0mexWiz7FQ_xwaJ8jx9"
+        supabaseUrl = BuildConfig.SUPABASE_URL,
+        supabaseKey = BuildConfig.SUPABASE_ANON_KEY
     ) {
         install(Auth)
         install(Postgrest)
@@ -78,6 +82,7 @@ class MainActivity : ComponentActivity() {
 
     private var currentRideId: String? = null
     private var lastDestination: LocationSuggestion? = null
+    private var routeJob: Job? = null
     private var telemetryJob: Job? = null
     private var syncJob: Job? = null
     private var isBatteryLow = false
@@ -142,6 +147,14 @@ class MainActivity : ComponentActivity() {
                     voiceAlertManager.speak(getString(R.string.voice_calculating_route, intentCmd))
                     fetchSuggestions(intentCmd)
                 }
+            },
+            onCriticalFeedback = { message, action ->
+                voiceAlertManager.speakThen(message, action)
+            },
+            onCancelRoute = { endRide() },
+            onParkingMarkRequested = {
+                isMotoParkVisible.value = true
+                motoParkViewModel.startSuggestNewPoint(initialFromMapPicker = true)
             }
         )
         
@@ -175,10 +188,16 @@ class MainActivity : ComponentActivity() {
         // Sync external events
         syncJob = lifecycleScope.launch(Dispatchers.IO) {
             while (isActive) {
-                externalDataIntegrator.syncExternalEvents()
-                val events = externalDataIntegrator.getActiveEvents()
-                withContext(Dispatchers.Main) {
-                    viewModel.updateExternalEvents(events)
+                try {
+                    externalDataIntegrator.syncExternalEvents()
+                    val events = externalDataIntegrator.getActiveEvents()
+                    withContext(Dispatchers.Main) {
+                        viewModel.updateExternalEvents(events)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(tag, "Erro na sincronização de eventos externos: ${e.message}", e)
                 }
                 delay(300000)
             }
@@ -192,58 +211,67 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            val userLoc by viewModel.userLocation
-            val bearing by viewModel.userBearing
-            val speed by viewModel.currentSpeed
-            val maxSpeed by viewModel.maxSpeedLimit
-            val isNavigating by viewModel.isNavigating
-            val routePoints by viewModel.routePoints
-            val routeSegments by viewModel.routeSegments
-            val suggestions = viewModel.suggestions
-            val externalEvents = viewModel.activeExternalEvents
-            val silentConfirm by viewModel.isSilentConfirmationActive
+            if (isMotoParkVisible.value) {
+                MotoParkMapScreen(
+                    viewModel = motoParkViewModel,
+                    onClose = {
+                        motoParkViewModel.dismissSuggestionForm()
+                        isMotoParkVisible.value = false
+                    }
+                )
+            } else {
+                val userLoc by viewModel.userLocation
+                val bearing by viewModel.userBearing
+                val speed by viewModel.currentSpeed
+                val maxSpeed by viewModel.maxSpeedLimit
+                val isNavigating by viewModel.isNavigating
+                val routePoints by viewModel.routePoints
+                val routeSegments by viewModel.routeSegments
+                val suggestions = viewModel.suggestions
+                val externalEvents = viewModel.activeExternalEvents
+                val silentConfirm by viewModel.isSilentConfirmationActive
 
-            NavigationScreen(
-                isNavigating = isNavigating,
-                currentSpeed = speed,
-                isSafeMoment = true,
-                activeRouteName = stringResource(R.string.default_route_name),
-                userLocation = userLoc,
-                userBearing = bearing,
-                maxSpeedLimit = maxSpeed,
-                routePoints = routePoints,
-                routeSegments = routeSegments,
-                routeColor = "#2196F3",
-                isRecording = evidenceRecorder.isRecording,
-                heatmapPoints = emptyList(),
-                onStartNavigation = { suggestion -> startRide(suggestion) },
-                onStopNavigation = { endRide() },
-                onBindCamera = { },
-                onMapReady = { },
-                navigationAI = navigationAI,
-                onVoiceTrigger = { 
-                    voiceAlertManager.speak(getString(R.string.voice_listening_emergencies))
-                    voiceController.start(forDestination = false)
-                },
-                onVoiceTriggerDestination = {
-                    voiceAlertManager.speak(getString(R.string.voice_speak_destination))
-                    voiceController.start(forDestination = true)
-                },
-                isSilentConfirmationActive = silentConfirm,
-                onConfirmDanger = { triggerPanicAlert() },
-                userProfile = null,
-                trustedContacts = emptyList(),
-                onToggleSafetyMode = { },
-                suggestions = suggestions,
-                onQueryChange = { query -> fetchSuggestions(query) },
-                externalSafetyEvents = externalEvents,
-                isMapLockActive = viewModel.isMapLockActive.value,
-                onMapInteraction = { 
-                    // Se o mapa for tocado, desliga o lock. 
-                    // Se o timer de 10s disparar, relê o valor e inverte.
-                    viewModel.setMapLock(!viewModel.isMapLockActive.value)
-                }
-            )
+                NavigationScreen(
+                    isNavigating = isNavigating,
+                    currentSpeed = speed,
+                    isSafeMoment = true,
+                    activeRouteName = stringResource(R.string.default_route_name),
+                    userLocation = userLoc,
+                    userBearing = bearing,
+                    maxSpeedLimit = maxSpeed,
+                    routePoints = routePoints,
+                    routeSegments = routeSegments,
+                    routeColor = "#2196F3",
+                    isRecording = evidenceRecorder.isRecording,
+                    heatmapPoints = emptyList(),
+                    onStartNavigation = { suggestion -> startRide(suggestion) },
+                    onStopNavigation = { endRide() },
+                    onBindCamera = { },
+                    onMapReady = { },
+                    navigationAI = navigationAI,
+                    onVoiceTrigger = {
+                        voiceAlertManager.speak(getString(R.string.voice_listening_emergencies))
+                        voiceController.start(forDestination = false)
+                    },
+                    onVoiceTriggerDestination = {
+                        voiceAlertManager.speak(getString(R.string.voice_speak_destination))
+                        voiceController.start(forDestination = true)
+                    },
+                    isSilentConfirmationActive = silentConfirm,
+                    onConfirmDanger = { triggerPanicAlert() },
+                    userProfile = null,
+                    trustedContacts = emptyList(),
+                    onToggleSafetyMode = { },
+                    suggestions = suggestions,
+                    onQueryChange = { query -> fetchSuggestions(query) },
+                    externalSafetyEvents = externalEvents,
+                    isMapLockActive = viewModel.isMapLockActive.value,
+                    onMapInteraction = {
+                        viewModel.setMapLock(!viewModel.isMapLockActive.value)
+                    },
+                    onOpenMotoPark = { isMotoParkVisible.value = true }
+                )
+            }
         }
     }
 
@@ -319,33 +347,59 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        viewModel.clearSuggestions()
         if (!isReroute) {
             viewModel.setNavigating(true)
-            currentRideId = UUID.randomUUID().toString()
-            voiceController.start()
-            telemetryManager.start()
         }
-        
+
         lastDestination = suggestion
         viewModel.updateDestination(GeoPoint(suggestion.lat, suggestion.lon))
-        
-        lifecycleScope.launch(Dispatchers.IO) {
-            val externalEvents = externalDataIntegrator.getActiveEvents()
-            val localEvents = db.navigationDao().getUrbanEventsNearby(loc.latitude - 0.1, loc.latitude + 0.1, loc.longitude - 0.1, loc.longitude + 0.1)
-            
-            val smartRoute = adaptiveRouting.computeBestSmartRoute(loc, GeoPoint(suggestion.lat, suggestion.lon), externalEvents, localEvents)
-            
+
+        routeJob?.cancel()
+        routeJob = lifecycleScope.launch(Dispatchers.IO) {
+            val smartRoute = try {
+                val externalEvents = externalDataIntegrator.getActiveEvents()
+                val localEvents = db.navigationDao().getUrbanEventsNearby(
+                    loc.latitude - 0.1,
+                    loc.latitude + 0.1,
+                    loc.longitude - 0.1,
+                    loc.longitude + 0.1
+                )
+                adaptiveRouting.computeBestSmartRoute(
+                    loc,
+                    GeoPoint(suggestion.lat, suggestion.lon),
+                    externalEvents,
+                    localEvents
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(tag, "Falha ao calcular rota: ${e.message}", e)
+                null
+            }
+
             withContext(Dispatchers.Main) {
                 if (smartRoute != null) {
+                    if (!isReroute) {
+                        currentRideId = UUID.randomUUID().toString()
+                        voiceController.start()
+                        telemetryManager.start()
+                        startTelemetryLoop()
+                    }
                     navigationEngine.activateRoute(smartRoute)
                     Toast.makeText(this@MainActivity, smartRoute.explanation, Toast.LENGTH_LONG).show()
                 } else {
                     Toast.makeText(this@MainActivity, getString(R.string.route_error), Toast.LENGTH_SHORT).show()
-                    viewModel.setNavigating(false)
+                    if (!isReroute) {
+                        cleanupRideState()
+                    }
                 }
             }
         }
+    }
 
+    private fun startTelemetryLoop() {
+        telemetryJob?.cancel()
         telemetryJob = lifecycleScope.launch(Dispatchers.IO) {
             while (isActive) {
                 sendTelemetry()
@@ -355,10 +409,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun endRide() {
+        routeJob?.cancel()
+        cleanupRideState()
+    }
+
+    private fun cleanupRideState() {
         viewModel.setNavigating(false)
         viewModel.updateDestination(null)
         navigationEngine.clearRoute()
         telemetryJob?.cancel()
+        telemetryJob = null
         currentRideId = null
         voiceController.stop()
         telemetryManager.stop()
@@ -367,12 +427,21 @@ class MainActivity : ComponentActivity() {
     private fun checkAndRequestPermissions() {
         val permissions = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
         val missing = permissions.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        val hasAnyLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
         if (missing.isEmpty()) {
             startLocationUpdates()
         } else {
+            if (hasAnyLocation) {
+                startLocationUpdates()
+            }
             registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { map ->
-                if (map[Manifest.permission.ACCESS_FINE_LOCATION] == true) startLocationUpdates()
+                if (map[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                    map[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+                ) {
+                    startLocationUpdates()
+                }
             }.launch(missing.toTypedArray())
         }
     }
@@ -445,6 +514,8 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
         
         // Cancelar jobs de corrotina
+        routeJob?.cancel()
+        telemetryJob?.cancel()
         syncJob?.cancel()
         
         // Parar atualizações de localização
@@ -458,9 +529,6 @@ class MainActivity : ComponentActivity() {
         // Cleanup de recursos de IA e navegação
         navigationAI.shutdown()
         navigationEngine.shutdown()
-        
-        // Limpar banco de dados
-        db.close()
         
         // Remover todos os callbacks pendentes do sistema
         try {
